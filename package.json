@@ -1,0 +1,8 @@
+{
+  "name": "property-tax-saathi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Voice-first property tax helper for Mumbai, Delhi and Bengaluru",
+  "engines": { "node": ">=18" }
+}
