@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "property_tax_saathi",
+      "front_man": "tax_desk",
+      "aliases": [
+        "property_tax_saathi",
+        "tax_desk"
+      ],
+      "url": "property_tax_saathi"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
