@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Property Tax Saathi</title>
 <meta name="claude:search" content="A voice-first helper for paying property tax in Mumbai, Delhi and Bengaluru. Pick a city, ask a question by voice or text in English, Hindi, Marathi or Kannada, estimate the yearly tax, check late-payment penalties, read an old receipt from a photo and get the document checklist. Laid out like a civic ledger, with ruled tables in stone, black and brick red. Also known as a municipal tax assistant or house tax calculator.">
+<script type="module" src="site.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -198,6 +199,121 @@ header p{margin:6px 0 18px;max-width:52ch;color:light-dark(#d6d2cb,#a8a198)}
 </section>
 
 <style>
+/* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
+.assistant .assistant-note { max-width: 70ch; color: var(--mute); margin: 10px 0 0; }
+#assistant-status { font-weight: 700; margin: 10px 0 0; }
+#agent-app { margin-top: 16px; border: 2px solid var(--line); background: #fff; padding: 12px; }
+
+/* The runtime reads these variables for its chat, settings and agent panels.
+   The chat background below also uses --ns-bg. White text sits on --ns-primary (the
+   visitor's messages, Send, and the chat form and settings buttons) and on --ns-accent
+   (Send while a turn is steered), so give both at least 4.5:1 contrast with white.
+   --ns-accent also underlines the chat header. */
+#agent-app {
+  --ns-font: "Schibsted Grotesk", system-ui, sans-serif;
+  color-scheme: light;
+  --ns-bg: #ffffff;
+  --ns-fg: #1f2328;
+  --ns-primary: #a52a16;
+  --ns-accent: #a52a16;
+  --ns-border: #111111;
+  --ns-panelbg: #ffffff;
+  --ns-msgbg: #efece7;
+  --ns-muted: #5b5650;
+}
+
+.assistant-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* Set the height once the runtime has mounted the chat, so a failed load leaves no
+   empty box. */
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 720px; }
+/* The runtime gives the chat no background of its own. Keep --ns-msgbg different from
+   --ns-bg, or bot replies lose their bubble. */
+#agent-app .ns-chat { background: var(--ns-bg); }
+
+/* Site-wide form rules often stretch the runtime's own controls. Undo them here. */
+#agent-app input[type="checkbox"],
+#agent-app input[type="radio"] { width: auto; }
+#agent-app .ns-header { flex-wrap: wrap; }
+/* Site label rules add margins and bold text, and the inputs inside the labels inherit
+   the weight. */
+#agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
+/* Chat forms label radio groups with a legend, so site legend fonts would reach them. */
+#agent-app .ns-w-label { font-family: inherit; }
+/* Site label rules add margins to chat form fields and make their options bold. */
+#agent-app .ns-widget label { margin: 0; }
+#agent-app .ns-w-radio label,
+#agent-app .ns-w-multi label,
+#agent-app .ns-w-toggle { font-weight: 400; }
+/* The runtime sizes radio and multi-choice options but not the checkbox label. */
+#agent-app .ns-w-toggle { font-size: 13px; }
+/* The runtime spaces its buttons with gap. A site's button margin pushes Send below the input. */
+#agent-app button { margin: 0; }
+/* Chat choices are buttons with a light background. A site's button color can hide their
+   titles. */
+#agent-app .ns-w-choice { color: var(--ns-fg); }
+/* A site's button:hover background also reaches the runtime's plain buttons, behind
+   their dark text. Keep the runtime's own backgrounds. */
+#agent-app .ns-devtoggle:not(.on):hover,
+#agent-app .ns-modal-close:hover { background: transparent; }
+#agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
+/* The runtime's message rule hides the partner consent card's own background, and its
+   Decline label then has too little contrast. */
+#agent-app .ns-consent { background: #fffbeb; }
+/* While a consent card waits, the status line above it already says "Contacting", though
+   nothing has been sent. Hide it until the visitor answers. */
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+/* Long links in a reply would run out of the bubble on a phone. "anywhere" would also
+   let the consent card's buttons shrink and split their labels. */
+#agent-app .ns-msg { overflow-wrap: break-word; }
+/* On a phone the consent card is too narrow for its three buttons in one row, and
+   "Always allow" breaks onto two lines. Keep each label whole and wrap the row. */
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions button { white-space: nowrap; }
+
+/* site.js and the runtime add their confirmation dialogs to <body>, outside #agent-app.
+   Site h2 rules reach the heading, and the two buttons touch. A right margin keeps
+   wrapped buttons lined up on the left. */
+body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
+body > dialog button { margin-right: 8px; }
+/* site.js's dialog: the details in two columns, and a plain decline button, so the two
+   choices do not look the same. */
+.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #888; border-radius: 12px; padding: 24px; font: 16px system-ui, sans-serif; }
+.assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
+.assistant-review dt { font-weight: 600; }
+.assistant-review dd { margin: 0; overflow-wrap: anywhere; }
+.assistant-review details { margin: 12px 0; }
+.assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
+
+@media (max-width: 760px) {
+  .assistant-panels { grid-template-columns: 1fr; }
+  /* On a phone, each detail goes under its label, so an email is not split. */
+  .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
+  .assistant-review dd { margin-bottom: 8px; }
+}
+</style>
+<section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask the Property Tax Saathi agent</h2>
+  <p class="intro">An agent that answers from this page's city rules and calculators: rebates, due dates, late fees, concessions, documents and yearly estimates. Other agent websites, such as Jan Saathi, can ask it too. It never pays or files anything.</p>
+  <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+  <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+
+<style>
 footer{background:var(--ink);color:var(--bg);padding:28px 0 40px;margin-top:20px}
 footer h3{font-size:20px;margin-bottom:8px}
 footer ul{margin:0;padding-left:20px}
@@ -214,9 +330,9 @@ footer p{max-width:80ch;color:light-dark(#d6d2cb,#a8a198)}
 
 <script type="module">
 import {CITIES,LANG,status,fmtD,parseD,today} from "./lib/cities.js";
+import {DL_UAV,DL_RATE,DL_AGE,DL_STRUCTURE,DL_CONCESSION,OCCUPANCY,BL_ZONES,BL_CLASS_LABEL,INTROS,inr,estimateDelhi,estimateBengaluru,checkMumbai,lateFee} from "./lib/tax.js";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN");
 
 let city="delhi";
 try{const s=localStorage.getItem("pts-city");if(CITIES[s])city=s;const l=localStorage.getItem("pts-lang");if(l&&LANG[l])$("lang").value=l}catch(e){}
@@ -238,71 +354,44 @@ function renderChips(){
  $("chips").innerHTML=CITIES[city].chips.map(q=>`<button type="button">${esc(q)}</button>`).join("");
 }
 
-/* ---------- estimators ---------- */
-const DL_UAV={A:630,B:500,C:400,D:320,E:270,F:230,G:200,H:100};
-const DL_RATE={A:12,B:12,C:11,D:11,E:11,F:7,G:7,H:7};
-const DL_AGE=[["2000",1,"2000 or later"],["1990",0.9,"1990–1999"],["1980",0.8,"1980–1989"],["1970",0.7,"1970–1979"],["1960",0.6,"1960–1969"],["1959",0.5,"Before 1960"]];
-const BL_UAV={/* self-occupied ₹/sq ft/month; tenanted is double */
- c1:{A:2.5,B:2,C:1.8,D:1.6,E:1.2,F:1},
- c2:{A:2,B:1.75,C:1.5,D:1.25,E:0.8,F:0.7},
- c3:{A:1.5,B:1.25,C:1,D:0.8,E:0.5,F:0.4}};
-
+/* ---------- estimators (maths in lib/tax.js, shared with the agent) ---------- */
 const opts=(arr)=>arr.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join("");
+const pairs=o=>Object.entries(o).map(([k,v])=>[k,v[1]]);
 
 const FORMS={
  delhi:`<label>Colony category<select id="dCat">${opts(Object.keys(DL_UAV).map(k=>[k,`${k}  (₹${DL_UAV[k]}/sq m, tax ${DL_RATE[k]}%)`]))}</select></label>
  <label>Covered area<span class="row"><input id="dArea" type="number" min="1" value="100" inputmode="decimal" style="flex:1"><select id="dUnit"><option value="sqm">sq m</option><option value="sqft">sq ft</option></select></span></label>
  <label>Year built<select id="dAge">${opts(DL_AGE.map(a=>[a[0],a[2]]))}</select></label>
- <label>Construction<select id="dStr"><option value="1.2">Pucca (RCC)</option><option value="1">Semi-pucca</option><option value="0.9">Kutcha</option></select></label>
- <label>Occupancy<select id="dOcc"><option value="1">Self-occupied</option><option value="2">Rented out</option></select></label>
- <label>Concession<select id="dCon"><option value="0">None</option><option value="30">Senior citizen / woman / ex-serviceman / disability (30%)</option><option value="10">DDA or CGHS flat up to 100 sq m (10%)</option></select></label>
+ <label>Construction<select id="dStr">${opts(pairs(DL_STRUCTURE))}</select></label>
+ <label>Occupancy<select id="dOcc">${opts(pairs(OCCUPANCY))}</select></label>
+ <label>Concession<select id="dCon">${opts(pairs(DL_CONCESSION))}</select></label>
  <label class="chk"><input type="checkbox" id="dEarly"> Paid in full within the rebate window (10%)</label>`,
- bengaluru:`<label>Zone<select id="bZone">${opts(["A","B","C","D","E","F"].map(z=>[z,"Zone "+z]))}</select></label>
+ bengaluru:`<label>Zone<select id="bZone">${opts(BL_ZONES.map(z=>[z,"Zone "+z]))}</select></label>
  <label>Built-up area (sq ft)<input id="bArea" type="number" min="1" value="1200" inputmode="decimal"></label>
- <label>Construction and flooring<select id="bCls"><option value="c1">RCC roof, marble / granite / ceramic floor</option><option value="c2" selected>RCC roof, cement / red-oxide / other floor</option><option value="c3">Tiled or sheet roof</option></select></label>
- <label>Occupancy<select id="bOcc"><option value="1">Self-occupied</option><option value="2">Rented out</option></select></label>
+ <label>Construction and flooring<select id="bCls">${opts(Object.entries(BL_CLASS_LABEL)).replace('value="rcc_other_floor"','value="rcc_other_floor" selected')}</select></label>
+ <label>Occupancy<select id="bOcc">${opts(pairs(OCCUPANCY))}</select></label>
  <label>Depreciation (%)<input id="bDep" type="number" min="0" max="40" value="0" inputmode="decimal"></label>
  <label class="chk"><input type="checkbox" id="bEarly"> Paid in full within the rebate window (5%)</label>`,
  mumbai:`<label>Carpet area (sq ft)<input id="mArea" type="number" min="1" value="480" inputmode="decimal"></label>
- <label>Use<select id="mUse"><option value="res">Residential</option><option value="com">Commercial / other</option></select></label>`
-};
-const INTROS={
- delhi:"MCD's Unit Area System: annual value = unit area value × covered area × age × use × structure × occupancy factors, then the colony's tax rate. Residential use only here.",
- bengaluru:"BBMP/GBA formula: built-up area × UAV × 10 months, minus depreciation, × 20% tax, plus 24% cess. UAV rates are from the BBMP handbook. Use the depreciation shown in your SAS form.",
- mumbai:"Mumbai's Capital Value System depends on ready-reckoner value, building type, age and floor, which this page can't know. Check here whether you are exempt, then see the exact bill on the BMC portal."
+ <label>Use<select id="mUse"><option value="residential">Residential</option><option value="commercial">Commercial / other</option></select></label>`
 };
 
 function calc(){
  const out=$("estOut"),v=$("estVerdict"),n=$("estNote");
  const rows=(r)=>r.map(([l,a,cls])=>`<tr class="${cls||""}"><td>${esc(l)}</td><td>${esc(a)}</td></tr>`).join("");
+ let r;
  if(city==="delhi"){
-  const cat=$("dCat").value;let area=+$("dArea").value||0;if($("dUnit").value==="sqft")area=area*0.092903;
-  const age=DL_AGE.find(a=>a[0]===$("dAge").value)[1],str=+$("dStr").value,occ=+$("dOcc").value,con=+$("dCon").value;
-  const av=DL_UAV[cat]*area*age*str*occ,tax=av*DL_RATE[cat]/100;
-  let conAmt=0;
-  if(con===30){const cap=Math.min(area,200)/(area||1);conAmt=occ===1?tax*0.3*cap:0}
-  if(con===10){conAmt=(occ===1&&area<=100)?tax*0.1:0}
-  const afterCon=tax-conAmt,early=$("dEarly").checked?afterCon*0.1:0,net=afterCon-early;
-  out.innerHTML=rows([["Area used",area.toFixed(1)+" sq m"],["Annual value",inr(av)],[`Tax at ${DL_RATE[cat]}%`,inr(tax)],["Concession","− "+inr(conAmt),"minus"],["Early payment rebate","− "+inr(early),"minus"],["Estimated tax for the year",inr(net),"total"]]);
-  v.textContent=con&&!conAmt?"The concession applies only to self-occupied homes within the area limit.":"Compare this with the amount the portal shows after you enter your UPIC.";
-  n.textContent="Age and structure factors are MCD's standard multipliers; flat factor and education cess are left out. MCD's own calculation is final.";
+  r=estimateDelhi({category:$("dCat").value,area:+$("dArea").value||0,unit:$("dUnit").value,ageBand:$("dAge").value,construction:$("dStr").value,occupancy:$("dOcc").value,concession:$("dCon").value,paidEarly:$("dEarly").checked});
+  if(r.ok)out.innerHTML=rows([["Area used",r.areaSqm.toFixed(1)+" sq m"],["Annual value",inr(r.annualValue)],[`Tax at ${r.taxRatePct}%`,inr(r.tax)],["Concession","− "+inr(r.concessionAmount),"minus"],["Early payment rebate","− "+inr(r.rebate),"minus"],["Estimated tax for the year",inr(r.net),"total"]]);
  } else if(city==="bengaluru"){
-  const z=$("bZone").value,cls=$("bCls").value,occ=+$("bOcc").value,area=+$("bArea").value||0,dep=Math.min(Math.max(+$("bDep").value||0,0),40);
-  const uav=BL_UAV[cls][z]*occ,g=area*uav*10,i=g*dep/100,tax=(g-i)*0.2,cess=tax*0.24,early=$("bEarly").checked?(tax+cess)*0.05:0,net=tax+cess-early;
-  out.innerHTML=rows([["UAV used",`₹${uav} per sq ft per month`],["Gross value (× 10 months)",inr(g)],[`Depreciation ${dep}%`,"− "+inr(i),"minus"],["Property tax (20%)",inr(tax)],["Cess (24% of tax)",inr(cess)],["Early payment rebate","− "+inr(early),"minus"],["Estimated tax for the year",inr(net),"total"]]);
-  v.textContent=occ===2?"Rented-out property is taxed at double the self-occupied rate.":"Self-occupied rate applied. If you let out part of the house, that part is charged at double.";
-  n.textContent="Parking, vacant land and non-residential use are charged differently. The SAS form on the portal gives the final figure.";
+  r=estimateBengaluru({zone:$("bZone").value,area:+$("bArea").value||0,construction:$("bCls").value,occupancy:$("bOcc").value,depreciationPct:+$("bDep").value||0,paidEarly:$("bEarly").checked});
+  if(r.ok)out.innerHTML=rows([["UAV used",`₹${r.uavPerSqftMonth} per sq ft per month`],["Gross value (× 10 months)",inr(r.gross)],[`Depreciation ${r.depreciationPct}%`,"− "+inr(r.depreciation),"minus"],["Property tax (20%)",inr(r.tax)],["Cess (24% of tax)",inr(r.cess)],["Early payment rebate","− "+inr(r.rebate),"minus"],["Estimated tax for the year",inr(r.net),"total"]]);
  } else {
-  const a=+$("mArea").value||0,res=$("mUse").value==="res";
-  let verdict,cls;
-  if(!res){verdict="Commercial and other non-residential property pays full tax. Check the bill on the portal.";}
-  else if(a<=500){verdict="Exempt: residential homes up to 500 sq ft carpet area pay no property tax. Your bill should show nil general tax.";}
-  else if(a<=700){verdict="You may get a 60% concession today, and full exemption if the state notifies the 700 sq ft proposal. Check your current bill.";}
-  else{verdict="Standard tax applies. The amount depends on your building's capital value: see the exact bill on the BMC portal.";}
-  out.innerHTML=rows([["Carpet area",a+" sq ft"],["Use",res?"Residential":"Commercial / other"],["Up to 500 sq ft exemption",res&&a<=500?"Yes":"No"],["700 sq ft proposal","Awaiting state notification"]]);
-  v.textContent=verdict;
-  n.textContent="Carpet area means the usable floor area inside the walls, as in your agreement under RERA.";
+  r=checkMumbai({carpetArea:+$("mArea").value||0,use:$("mUse").value});
+  if(r.ok)out.innerHTML=rows([["Carpet area",r.carpetArea+" sq ft"],["Use",r.use==="residential"?"Residential":"Commercial / other"],["Up to 500 sq ft exemption",r.exemptUpTo500?"Yes":"No"],["700 sq ft proposal",r.proposal700]]);
  }
+ if(!r.ok){out.innerHTML="";v.textContent=r.reason;n.textContent="";return}
+ v.textContent=r.verdict;n.textContent=r.note;
 }
 function renderEstimator(){
  $("estForm").innerHTML=FORMS[city];$("estIntro").textContent=INTROS[city];calc();
@@ -314,8 +403,8 @@ function penalty(){
  const c=CITIES[city],t=+$("penTax").value||0,m=Math.max(0,+$("penMonths").value||0);
  $("penIntro").textContent=`${c.name}: ${c.penalty.text}.`;
  const pts=[0,3,6,12].filter(x=>x!==m).concat([m]).sort((a,b)=>a-b).slice(-4);
- const max=t*(1+c.penalty.rate*Math.max(...pts)/100)||1;
- $("penBars").innerHTML=pts.map(x=>{const v=t*(1+c.penalty.rate*x/100);return `<div class="bar"><span>${x} mo${x===m?" ←":""}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><b>${inr(v)}</b></div>`}).join("");
+ const max=lateFee(city,t,Math.max(...pts)).total||1;
+ $("penBars").innerHTML=pts.map(x=>{const v=lateFee(city,t,x).total;return `<div class="bar"><span>${x} mo${x===m?" ←":""}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><b>${inr(v)}</b></div>`}).join("");
 }
 $("penTax").addEventListener("input",penalty);$("penMonths").addEventListener("input",penalty);
 

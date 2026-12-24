@@ -1,0 +1,84 @@
+{
+  "brand": "Property Tax Saathi Assistant",
+  "networks": [
+    {
+      "name": "property_tax_saathi",
+      "front_man": "tax_desk",
+      "hocon": "./property_tax_saathi.network.json",
+      "description": "Ask about property tax in Delhi, Bengaluru and Mumbai: rebates, due dates, late fees, concessions, documents and a yearly estimate.",
+      "tags": [
+        "agentified-website",
+        "civic",
+        "india",
+        "property-tax"
+      ],
+      "sample_queries": [
+        "Do senior citizens get a discount on Delhi house tax, and has the rebate window closed?",
+        "Estimate Delhi house tax for a 90 sq m self-occupied pucca flat in a category C colony, built in 2004, owned by a 62-year-old widow.",
+        "My Bengaluru tax was 12,000 rupees and I am 5 months late. What do I owe now?",
+        "My Mumbai flat is 480 sq ft carpet. Do I pay anything?",
+        "Which documents do I need to put the house in my mother's name after my father died in Delhi?",
+        "Can you pay my property tax for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other agent sites may call this network and use the reads its bridge shares."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "property_tax_saathi",
+    "front_man": "tax_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#a52a16"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "property_tax_saathi",
+        "front_man": "tax_desk",
+        "aliases": [
+          "property_tax_saathi",
+          "tax_desk"
+        ],
+        "url": "property_tax_saathi"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_city_rules",
+      "estimate_delhi_tax",
+      "estimate_bengaluru_tax",
+      "check_mumbai_exemption",
+      "late_fee"
+    ]
+  }
+}
