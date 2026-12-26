@@ -31,7 +31,7 @@ the page. Other sites' agents can call it at its network URL:
 
     https://property-tax-saathi.vercel.app/property_tax_saathi
 
-It has two agents: `tax_desk` answers the visitor, and `tax_estimator` works out estimates.
+It has one agent, `tax_desk`, which answers the visitor and runs the calculators itself, so each question needs fewer AI calls.
 Both only read: they explain the rules, estimate yearly tax, check the Mumbai exemption,
 work out a late fee and list documents. They never pay, file, log in to a city portal or
 look up a bill. Yojana Saathi (`https://yojana-saathi-rho.vercel.app`) may call the same

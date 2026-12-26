@@ -45,6 +45,11 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+      // When no AI model can answer, the chat answers from this site's own rules.
+      booted.engine.onModelUnavailable = async ({ text, error }) => {
+        const { quickAnswer } = await import("./quick-answer.js");
+        return quickAnswer(text, error);
+      };
       const needsKey = AssistantMount.needsKey(booted.engine);
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
