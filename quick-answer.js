@@ -44,6 +44,9 @@ export function carpetAreaFrom(text) {
  */
 export function reasonLine(error) {
   const msg = String(error?.message || "");
+  if (error?.code === "no_key") {
+    return "No AI provider is connected in this browser yet, so this answer comes straight from the site's own rules, without AI. Connect one in ⚙ AI model settings below for a fuller answer.";
+  }
   if (/used up|per[- ]day|daily/i.test(msg)) {
     return "Today's free AI requests are used up (they usually reset at 5:30 AM in India), so this answer comes straight from the site's own rules, without AI.";
   }
