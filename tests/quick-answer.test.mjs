@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { cityFrom, carpetAreaFrom, quickAnswer } from "../quick-answer.js";
+import { cityFrom, carpetAreaFrom, quickAnswer, reasonLine } from "../quick-answer.js";
 
 test("finds the city in English, Hindi and old names", () => {
   assert.equal(cityFrom("house tax in Bangalore"), "bengaluru");
@@ -41,4 +41,16 @@ test("the network has one agent that runs the calculators itself", async () => {
 test("site.js answers from the site's rules when the model is unavailable", async () => {
   const site = await readFile(new URL("../site.js", import.meta.url), "utf8");
   assert.match(site, /onModelUnavailable/);
+});
+
+test("with no AI connected yet, the quick answer says so and how to connect one", () => {
+  const error = Object.assign(new Error("No AI provider is connected in this browser yet."), { code: "no_key" });
+  assert.match(reasonLine(error), /No AI provider is connected/);
+  assert.match(quickAnswer("What is the late fee in Delhi?", error), /AI model settings/);
+});
+
+test("the chat answers from the site's own rules before asking for a key", async () => {
+  const ui = await readFile(new URL("../runtime/ui.js", import.meta.url), "utf8");
+  const turn = ui.slice(ui.indexOf("async function runUserTurn"));
+  assert.ok(turn.indexOf('code: "no_key"') > 0 && turn.indexOf('code: "no_key"') < turn.indexOf("validateConfiguredModel()"));
 });
