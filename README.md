@@ -85,10 +85,11 @@ All dates, rates and rebates live in `lib/cities.js`. Each year (around April) c
 
 Then update `rebate.until`, the `text` lines and `extra` notes. The page and Claude's answers pick up the change automatically.
 
-## Before going public
+## Cost and safety
 
-- Add rate limiting on `/api/*` (for example Vercel Firewall rules or Upstash Ratelimit) so nobody can run up your API bill.
-- Set a monthly spend limit in the Anthropic console.
+- The live site has no AI key on its server, so `/api/*` never calls a paid model and nobody can run up a bill. Without a key the Ask box answers from the city's own rules.
+- If you ever add `ANTHROPIC_API_KEY` in Vercel, first set a monthly spend limit in the Anthropic console and add a rate limit on `/api/*` (for example a Vercel Firewall rule).
+- No keys are kept in this repo; `.env` is ignored and `.env.example` holds a placeholder only.
 - Voice input uses the browser's speech recognition (best in Chrome on Android); read-aloud uses the phone's installed voices.
 
 ## Ideas for next versions
