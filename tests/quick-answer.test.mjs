@@ -54,3 +54,20 @@ test("the chat answers from the site's own rules before asking for a key", async
   const turn = ui.slice(ui.indexOf("async function runUserTurn"));
   assert.ok(turn.indexOf('code: "no_key"') > 0 && turn.indexOf('code: "no_key"') < turn.indexOf("validateConfiguredModel()"));
 });
+
+test("the top Ask box gets a plain-text answer from the rules when the server has no AI key", async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  const { default: handler } = await import("../api/ask.js");
+  let status = 0, body = null;
+  const res = { status(s) { status = s; return this; }, json(b) { body = b; return this; } };
+  await handler({ method: "POST", body: { city: "delhi", lang: "en", question: "Late fee kitna lagega?" } }, res);
+  assert.equal(status, 200);
+  assert.match(body.text, /^Quick answer from this page's own rules/);
+  assert.match(body.text, /1% a month/);
+  assert.doesNotMatch(body.text, /\*\*|ANTHROPIC/);
+});
+
+test("a saved property banner really hides when forgotten", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /\.myprop\[hidden\]\{display:none\}/);
+});
