@@ -179,6 +179,8 @@ header p{margin:8px 0 4px;max-width:52ch;color:rgba(255,255,255,.88)}
       <p class="intro">Upload a photo of last year's tax receipt or bill. Saathi picks out your property ID, year, amount paid and anything still due, so you can find your property on the portal.</p>
       <div class="drop" style="margin-top:16px">
         <input type="file" id="rcpt" accept="image/*">
+        <button class="btn ghost" id="jsDocsBtn" type="button">📂 Pick from my Jan Saathi documents</button>
+        <p class="small" id="jsDocsNote">Saved your papers on Jan Saathi? This opens it in a new tab, where you pick one photo to send here.</p>
         <img id="rcptImg" alt="" hidden>
         <button class="btn" id="rcptBtn" disabled>Read receipt</button>
         <div class="out" id="rcptOut" aria-live="polite"></div>
@@ -344,6 +346,7 @@ footer p{max-width:80ch;color:#a3a8c3}
 
 <script type="module">
 import {CITIES,LANG,status,fmtD,parseD,today} from "./lib/cities.js";
+import {JAN_SAATHI,shareUrl,buildRequest,readDocMessage} from "./lib/jansaathi-docs.js";
 import {DL_UAV,DL_RATE,DL_AGE,DL_STRUCTURE,DL_CONCESSION,OCCUPANCY,BL_ZONES,BL_CLASS_LABEL,INTROS,inr,estimateDelhi,estimateBengaluru,checkMumbai,lateFee} from "./lib/tax.js";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -508,10 +511,26 @@ function shrink(file){
   img.src=URL.createObjectURL(file);
  });
 }
-$("rcpt").addEventListener("change",async()=>{
- const f=$("rcpt").files[0];if(!f)return;
+async function useReceipt(f){
  const img=$("rcptImg");img.src=URL.createObjectURL(f);img.hidden=false;$("rcptOut").textContent="";
  try{rcptData=await shrink(f);$("rcptBtn").disabled=false}catch(e){$("rcptOut").textContent=e.message}
+}
+$("rcpt").addEventListener("change",()=>{const f=$("rcpt").files[0];if(f)useReceipt(f)});
+
+/* Pick from my Jan Saathi documents (lib/jansaathi-docs.js): one photo, chosen by the visitor on Jan Saathi */
+let jsTab=null;
+$("jsDocsBtn").addEventListener("click",()=>{
+ jsTab=window.open(shareUrl(),"jansaathi-docs");
+ $("jsDocsNote").textContent=jsTab?"Jan Saathi opened in a new tab. Pick a photo there and tap Send, then come back here.":"Your browser blocked the new tab. Allow pop-ups for this site and try again.";
+});
+window.addEventListener("message",e=>{
+ if(!jsTab)return;
+ const m=readDocMessage(e,{source:jsTab});if(!m)return;
+ if(m.kind==="ready"){jsTab.postMessage(buildRequest(),JAN_SAATHI);return}
+ if(m.kind==="cancel"){$("jsDocsNote").textContent="Nothing was sent from Jan Saathi.";jsTab=null;return}
+ if(m.kind==="error"){$("jsDocsNote").textContent=m.reason;return}
+ $("jsDocsNote").textContent=`From your Jan Saathi documents: ${m.name}. Tap Read receipt.`;jsTab=null;
+ useReceipt(new File([m.buf],m.name,{type:m.mime}));
 });
 $("rcptBtn").addEventListener("click",async()=>{
  if(!rcptData)return;
