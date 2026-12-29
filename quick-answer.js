@@ -96,3 +96,18 @@ export function quickAnswer(text, error) {
   if (/[\u0900-\u097F]/.test(text || "")) lines.push("", "(हिंदी में पूरा जवाब AI के फिर से चालू होने पर मिलेगा।)");
   return lines.join("\n");
 }
+
+/**
+ * The answer for the "Ask Saathi" box at the top of the page when the server has no AI
+ * key or the AI call fails. The box shows plain text, so the Markdown marks are dropped.
+ *
+ * :param cityName: The city picked in the page's tabs, such as "Delhi".
+ * :param question: The visitor's question.
+ * :return: Plain text.
+ */
+export function plainQuickAnswer(cityName, question) {
+  const md = quickAnswer(`${cityName} ${question || ""}`, {});
+  const lines = md.split("\n");
+  lines[0] = "Quick answer from this page's own rules (the AI answer isn't available just now):";
+  return lines.join("\n").replace(/\*\*/g, "").trim();
+}

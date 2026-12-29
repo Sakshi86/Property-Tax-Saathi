@@ -1,4 +1,5 @@
 import { callClaude, pick, askPrompt, MODEL_ASK } from "../lib/claude.js";
+import { plainQuickAnswer } from "../quick-answer.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
@@ -11,6 +12,9 @@ export default async function handler(req, res) {
     const text = await callClaude({ model: MODEL_ASK, content: askPrompt(p.c, p.L, q), maxTokens: 500 });
     res.status(200).json({ text });
   } catch (e) {
-    res.status(502).json({ error: e.message });
+    // No AI key on the server, or the AI call failed: answer from the city's own rules,
+    // so the box never shows an error.
+    console.error("Ask fell back to the page's own rules:", e.message);
+    res.status(200).json({ text: plainQuickAnswer(p.c.name, q), quick: true });
   }
 }
